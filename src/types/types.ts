@@ -8,5 +8,7 @@ export type Capsule = {
   title: string;
   lat: number;
   lng: number;
+  message: string;
+  openDate: Date;
   isUnlockable?: boolean;
 };
