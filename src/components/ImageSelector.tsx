@@ -1,6 +1,4 @@
 import * as ImagePicker from "expo-image-picker";
-import type { ChangeEvent } from "react";
-
 import {
 	View,
 	Text,
@@ -17,36 +15,54 @@ type ImageSelectorProps = {
 
 export const ImageSelector = ({ value, onChange }: ImageSelectorProps) => {
 	const pickImageAsync = async () => {
+		const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+		if (status !== "granted") {
+			Alert.alert("エラー", "写真へのアクセス許可が必要です");
+			return;
+		}
+
+		// 2. 画像選択の実行
 		let result = await ImagePicker.launchImageLibraryAsync({
-			mediaTypes: ["images"],
+			mediaTypes: ImagePicker.MediaTypeOptions.Images,
 			allowsEditing: false,
-			quality: 1,
+			quality: 0.7,
 		});
 
+		// 3. 結果の処理
 		if (!result.canceled) {
-			console.log(result);
-		} else {
-			alert("You did not select any image.");
+			onChange(result.assets[0].uri);
 		}
 	};
 
 	return (
 		<View style={styles.container}>
-			<TouchableOpacity style={styles.imagePicker} onPress={pickImageAsync}>
-				{value ? (
-					<Image source={{ uri: value }} style={styles.previewImage} />
-				) : (
+			<Text style={styles.label}>写真 (任意)</Text>
+
+			{!value ? (
+				<TouchableOpacity style={styles.imagePicker} onPress={pickImageAsync}>
 					<Text style={styles.imagePickerText}>📷 写真を選択</Text>
-				)}
-			</TouchableOpacity>
-			{/* 画像がある時だけ削除ボタンを出す */}
-			{value && (
-				<TouchableOpacity
-					onPress={() => onChange(null)}
-					style={styles.deleteButton}
-				>
-					<Text style={styles.deleteText}>写真を削除</Text>
 				</TouchableOpacity>
+			) : (
+				<View>
+					<Image source={{ uri: value }} style={styles.thumbnail} />
+
+					{/* 操作ボタン */}
+					<View style={styles.actionRow}>
+						<TouchableOpacity
+							onPress={pickImageAsync}
+							style={styles.changeButton}
+						>
+							<Text style={styles.changeText}>変更</Text>
+						</TouchableOpacity>
+
+						<TouchableOpacity
+							onPress={() => onChange(null)}
+							style={styles.deleteButton}
+						>
+							<Text style={styles.deleteText}>削除</Text>
+						</TouchableOpacity>
+					</View>
+				</View>
 			)}
 		</View>
 	);
@@ -55,6 +71,8 @@ export const ImageSelector = ({ value, onChange }: ImageSelectorProps) => {
 const styles = StyleSheet.create({
 	container: { marginBottom: 20 },
 	label: { fontSize: 16, marginBottom: 5, fontWeight: "bold" },
+
+	// 未選択時のボタンデザイン
 	imagePicker: {
 		width: "100%",
 		height: 200,
@@ -64,10 +82,28 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		borderWidth: 1,
 		borderColor: "#ddd",
-		overflow: "hidden",
+		overflow: "hidden", // 角丸からはみ出ないように
+		borderStyle: "dashed", // 点線にすると「エリア」っぽくなる
 	},
 	imagePickerText: { color: "#888", fontSize: 16 },
-	previewImage: { width: "100%", height: "100%" },
-	deleteButton: { marginTop: 10, alignItems: "center" },
-	deleteText: { color: "red", fontSize: 14 },
+
+	// ★追加: 選択後の画像スタイル
+	thumbnail: {
+		width: "100%",
+		height: 200,
+		borderRadius: 8,
+		backgroundColor: "#eee",
+	},
+
+	// ボタンの並び
+	actionRow: {
+		flexDirection: "row",
+		justifyContent: "flex-end",
+		marginTop: 10,
+		gap: 15,
+	},
+	changeButton: { padding: 5 },
+	changeText: { color: "#007AFF", fontWeight: "bold" },
+	deleteButton: { padding: 5 },
+	deleteText: { color: "red", fontWeight: "bold" },
 });
